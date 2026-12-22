@@ -159,7 +159,7 @@ export function NearbyDiveSitesList({
   // the whole subtree, so the filter controls — and whatever DOM node last
   // had focus — stay mounted and responsive throughout.
   return (
-    <div className="flex flex-col gap-2 rounded-xl border border-zinc-200 bg-white p-4 dark:border-depth-border dark:bg-depth-1">
+    <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-semibold text-black dark:text-zinc-50">
           {query ? "Search results" : hasCoords ? "Dive sites near you" : "Dive sites"}

@@ -54,23 +54,13 @@ export default async function Home() {
           welcome-gate.tsx's own header for the full hydration-safety
           reasoning. */}
       <WelcomeGate isSignedIn={signedIn} />
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 px-4 py-4">
+      {/* Exactly the space between the header and the phone tab bar. */}
+      <main className="flex h-[calc(100dvh-3.8125rem-4rem-env(safe-area-inset-bottom))] min-h-[30rem] w-full flex-col sm:h-[calc(100dvh-3.8125rem)]">
         <h1 className="sr-only">Shore Dive: dive sites</h1>
         {/* The catalogue read is the slow part of this page, so it streams in. */}
         <Suspense fallback={<ExplorerSkeleton />}>
           <ExplorerSection signedIn={signedIn} />
         </Suspense>
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-3 text-sm">
-          <Link href="/fill-stations" className="font-medium text-sky-700 hover:underline dark:text-sky-400">
-            Fill stations &amp; gear
-          </Link>
-          {signedIn && (
-            <Link href="/dive-plans" className="font-medium text-sky-700 hover:underline dark:text-sky-400">
-              My dive plans
-            </Link>
-          )}
-          <PwaInstallNudge />
-        </div>
       </main>
     </div>
   );
@@ -88,34 +78,46 @@ async function ExplorerSection({ signedIn }: { signedIn: boolean }) {
   ]);
 
   return (
-    <>
-      <DiveSiteExplorer
-        sites={sites}
-        ldsMarkers={ldsMarkers}
-        isSignedIn={signedIn}
-        sitesLoadFailed={Boolean(sitesError)}
-      />
-      {/* Raw error text stays in the server log (queries.ts logs it), not in diver-facing copy. */}
-      {sitesError && (
-        <p role="alert" className="text-xs text-amber-700 dark:text-amber-400">
-          Couldn&apos;t reach the dive-site database, so the map and list are empty for now. That&apos;s a
-          problem on our side, not a sign there are no sites near you — try again shortly.
-        </p>
-      )}
-      {ldsError && (
-        <p role="alert" className="text-xs text-amber-700 dark:text-amber-400">
-          Couldn&apos;t load fill-station status either — those pins will be missing until the database is
-          reachable again.
-        </p>
-      )}
-    </>
+    <DiveSiteExplorer
+      sites={sites}
+      ldsMarkers={ldsMarkers}
+      isSignedIn={signedIn}
+      sitesLoadFailed={Boolean(sitesError)}
+      footer={
+        <>
+          {/* Raw error text stays in the server log (queries.ts logs it), not in diver-facing copy. */}
+          {sitesError && (
+            <p role="alert" className="text-xs text-amber-700 dark:text-amber-400">
+              Couldn&apos;t reach the dive-site database, so the map and list are empty for now. That&apos;s a
+              problem on our side, not a sign there are no sites near you — try again shortly.
+            </p>
+          )}
+          {ldsError && (
+            <p role="alert" className="text-xs text-amber-700 dark:text-amber-400">
+              Couldn&apos;t load fill-station status either — those pins will be missing until the database is
+              reachable again.
+            </p>
+          )}
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-3 pt-2 text-sm">
+            <Link href="/fill-stations" className="font-medium text-sky-700 hover:underline dark:text-sky-400">
+              Fill stations &amp; gear
+            </Link>
+            {signedIn && (
+              <Link href="/dive-plans" className="font-medium text-sky-700 hover:underline dark:text-sky-400">
+                My dive plans
+              </Link>
+            )}
+            <PwaInstallNudge />
+          </div>
+        </>
+      }
+    />
   );
 }
 
 function ExplorerSkeleton() {
   return (
-    <div role="status" aria-live="polite" className="flex flex-col gap-3">
-      <div className="h-[55dvh] w-full animate-pulse rounded-2xl bg-zinc-200 dark:bg-depth-2" />
+    <div role="status" aria-live="polite" className="flex flex-1 animate-pulse items-end bg-zinc-200 p-4 dark:bg-depth-2">
       <p className="text-xs text-zinc-500 dark:text-zinc-400">Loading dive sites…</p>
     </div>
   );

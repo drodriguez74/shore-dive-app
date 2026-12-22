@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { SiteMap } from "@/components/site-map";
 import { NearbyDiveSitesList, type SiteWithDistance } from "@/components/nearby-dive-sites-list";
@@ -28,6 +28,8 @@ export interface DiveSiteExplorerProps {
   sitesLoadFailed?: boolean;
   /** Only used to explain that signing in unlocks the wider searches; reading site data is always public. */
   isSignedIn?: boolean;
+  /** Shown at the end of the results panel: page-level links and load errors. */
+  footer?: ReactNode;
 }
 
 /**
@@ -40,6 +42,7 @@ export function DiveSiteExplorer({
   ldsMarkers = [],
   isSignedIn = false,
   sitesLoadFailed = false,
+  footer,
 }: DiveSiteExplorerProps) {
   const { status, coords } = useGeolocation();
   // Persisted, so leaving for a site page and coming back restores the same view.
@@ -115,6 +118,9 @@ export function DiveSiteExplorer({
   // by name shouldn't have it hidden by the radius or the chips.
   const [query, setQuery] = useState("");
   const needle = query.trim().toLowerCase();
+  const [listRaised, setListRaised] = useState(false);
+  // Searching raises the list, so matches aren't hidden under the map.
+  const listExpanded = listRaised || needle !== "";
   const matchesName = (site: SiteMarker) => site.name.toLowerCase().includes(needle);
   const listSites = needle ? sites.filter(matchesName) : filteredSites;
   const listInRadius = needle ? (sitesWithDistance ?? []).filter((entry) => matchesName(entry.site)) : filteredInRadius;
@@ -141,29 +147,8 @@ export function DiveSiteExplorer({
   const webSearchAvailableHere = manualCenter !== null && useServerResult;
 
   return (
-    <>
-      <input
-        type="search"
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
-        placeholder="Search dive sites by name"
-        aria-label="Search dive sites by name"
-        className="min-h-12 w-full rounded-xl border border-zinc-300 bg-white px-4 text-base text-black dark:border-depth-border dark:bg-depth-1 dark:text-zinc-100"
-      />
-      <div>
-        {manualCenter && (
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500 dark:text-zinc-400">
-            <span>Showing sites near a location you picked on the map.</span>
-            <button
-              type="button"
-              onClick={handleResetToMyLocation}
-              className="font-medium text-sky-700 underline underline-offset-2 hover:text-sky-600 dark:text-sky-400 dark:hover:text-sky-300"
-            >
-              Use my location instead
-            </button>
-          </div>
-        )}
-        <div className="h-[55dvh] min-h-[320px]">
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="relative min-h-0 flex-1">
         <SiteMap
           ldsMarkers={currentLdsMarkers}
           siteMarkers={mapSiteMarkers}
@@ -174,14 +159,51 @@ export function DiveSiteExplorer({
           isSignedIn={isSignedIn}
           onLdsSubmitted={(marker) => setLdsSubmitted((prev) => [...prev, marker])}
         />
-        </div>
-        {resultsTruncated && (
-          <p className="mt-2 text-xs text-amber-700 dark:text-amber-400">
-            Showing the closest sites — more exist in this area than fit one search. Narrow the radius for the full
-            picture.
-          </p>
-        )}
+        <input
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Search dive sites by name"
+          aria-label="Search dive sites by name"
+          className="absolute inset-x-3 top-3 z-20 mx-auto min-h-12 max-w-xl rounded-full border border-zinc-200 bg-white px-5 text-base text-black shadow-lg dark:border-depth-border dark:bg-depth-1 dark:text-zinc-100"
+        />
       </div>
+
+      {/* The results sit in a panel under the map that can be raised over most of it. */}
+      <section
+        aria-label="Dive site results"
+        className={`relative z-10 -mt-4 flex shrink-0 flex-col rounded-t-3xl border-t border-zinc-200 bg-white shadow-[0_-8px_24px_-12px_rgba(0,0,0,0.5)] dark:border-depth-border dark:bg-depth-1 ${
+          listExpanded ? "h-[82%]" : "h-[38%]"
+        }`}
+      >
+        <button
+          type="button"
+          onClick={() => setListRaised((raised) => !raised)}
+          aria-expanded={listExpanded}
+          className="flex min-h-11 shrink-0 flex-col items-center justify-center gap-1.5 text-xs font-medium text-zinc-500 dark:text-zinc-400"
+        >
+          <span aria-hidden="true" className="h-1 w-10 rounded-full bg-zinc-300 dark:bg-depth-border" />
+          {listExpanded ? "Show more map" : "Show more sites"}
+        </button>
+        <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col gap-3 overflow-y-auto px-4 pb-6">
+          {manualCenter && (
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500 dark:text-zinc-400">
+              <span>Showing sites near a location you picked on the map.</span>
+              <button
+                type="button"
+                onClick={handleResetToMyLocation}
+                className="min-h-11 font-medium text-sky-700 underline underline-offset-2 dark:text-sky-400"
+              >
+                Use my location instead
+              </button>
+            </div>
+          )}
+          {resultsTruncated && (
+            <p className="text-xs text-amber-700 dark:text-amber-400">
+              Showing the closest sites — more exist in this area than fit one search. Narrow the radius for the full
+              picture.
+            </p>
+          )}
 
       {webSearchAvailableHere && (
         <div className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-depth-border dark:bg-depth-1">
@@ -258,6 +280,9 @@ export function DiveSiteExplorer({
         onShoreAccessFilterChange={setShoreAccessFilter}
         isSignedIn={isSignedIn}
       />
-    </>
+          {footer}
+        </div>
+      </section>
+    </div>
   );
 }
