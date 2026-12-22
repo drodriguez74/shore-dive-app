@@ -54,6 +54,22 @@ describe("prefetchSite", () => {
     expect((saved[0].data.hazards as unknown[]).length).toBe(1);
   });
 
+  it("dates a saved copy from when the server signed it, not when it arrived", async () => {
+    const signedAt = new Date(NOW.getTime() - 20 * 60 * 60 * 1000);
+    const old = buildSiteBundle(FIXTURE_SITE, FIXTURE_HAZARDS, false, signedAt);
+    const { deps, saved } = setup(() => jsonResponse(old));
+
+    expect(await prefetchSite("site-123", deps)).toMatchObject({ ok: true, cachedAt: signedAt });
+    expect(saved[0].cachedAt).toEqual(signedAt);
+  });
+
+  it("never dates a copy in the future when the device clock is behind", async () => {
+    const ahead = buildSiteBundle(FIXTURE_SITE, FIXTURE_HAZARDS, false, new Date(NOW.getTime() + 60_000));
+    const { deps } = setup(() => jsonResponse(ahead));
+
+    expect(await prefetchSite("site-123", deps)).toMatchObject({ ok: true, cachedAt: NOW });
+  });
+
   it("does not touch the network when offline", async () => {
     const { deps, saved } = setup(() => jsonResponse(bundle), { isOnline: () => false });
 

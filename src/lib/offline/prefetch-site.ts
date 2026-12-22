@@ -133,7 +133,11 @@ export async function prefetchSite(siteId: string, deps: PrefetchDeps = {}): Pro
   }
   if (!payload || payload.site.id !== siteId) return fail("invalid-bundle");
 
-  const cachedAt = now();
+  // Freshness comes from when the server signed the data, not when it arrived;
+  // a device clock running behind must not push it into the future.
+  const generatedAt = Date.parse(bundle.manifest.generatedAt);
+  if (Number.isNaN(generatedAt)) return fail("invalid-bundle");
+  const cachedAt = new Date(Math.min(generatedAt, now().getTime()));
   try {
     await save({
       id: siteId,
