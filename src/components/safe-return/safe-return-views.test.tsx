@@ -13,6 +13,7 @@ function fakeChannel(status: Partial<AlertChannelStatus> = {}): AlertChannel {
   return {
     id: "fake",
     label: "Fake channel",
+    unlock: async () => {},
     prime: vi.fn(async () => {}),
     fire: vi.fn(async () => {}),
     stop: vi.fn(),
@@ -100,7 +101,7 @@ describe("StartScreen", () => {
     );
 
     expect(screen.getByText(/notifications: blocked/)).toBeTruthy();
-    expect(screen.getByText(/alarm sound: not yet unlocked/)).toBeTruthy();
+    expect(screen.getByText(/alarm sound: off/)).toBeTruthy();
     expect(screen.getByText(/vibration: not available \(expected on iPhone\)/)).toBeTruthy();
   });
 });

@@ -45,10 +45,12 @@ function makeAlertChannel() {
   const prime = vi.fn<AlertChannel["prime"]>(async () => {});
   const fire = vi.fn<AlertChannel["fire"]>(async () => {});
   const stop = vi.fn<AlertChannel["stop"]>(() => {});
+  const unlock = vi.fn<AlertChannel["unlock"]>(async () => {});
   const channel: AlertChannel = {
     id: "test-channel",
     label: "Test channel",
     prime,
+    unlock,
     fire,
     stop,
     getStatus: () => ({
@@ -59,7 +61,7 @@ function makeAlertChannel() {
       vibration: "supported",
     }),
   };
-  return { channel, prime, fire, stop };
+  return { channel, prime, unlock, fire, stop };
 }
 
 /**
@@ -549,5 +551,30 @@ describe("useSafeReturnTimer — cross-tab sync", () => {
     });
 
     expect(result.current.status).toBe("idle");
+  });
+});
+
+describe("useSafeReturnTimer — after a reload", () => {
+  it("alerts again when reopened on an expired, unanswered timer", () => {
+    seedPersisted({ status: "expired", durationMs: ONE_HOUR_MS, startedAt: NOW - 2 * ONE_HOUR_MS, label: "x" });
+    const { channel, fire } = makeAlertChannel();
+    renderHook(() => useSafeReturnTimer({ alertChannel: channel }));
+    expect(fire).toHaveBeenCalledTimes(1);
+  });
+
+  it("unlocks sound on a tap while a timer is live, but not once idle", () => {
+    seedPersisted({ status: "expired", durationMs: ONE_HOUR_MS, startedAt: NOW - 2 * ONE_HOUR_MS, label: "x" });
+    const { channel, unlock } = makeAlertChannel();
+    const { result } = renderHook(() => useSafeReturnTimer({ alertChannel: channel }));
+    act(() => {
+      window.dispatchEvent(new Event("pointerup"));
+    });
+    expect(unlock).toHaveBeenCalledTimes(1);
+
+    act(() => result.current.reset());
+    act(() => {
+      window.dispatchEvent(new Event("pointerup"));
+    });
+    expect(unlock).toHaveBeenCalledTimes(1);
   });
 });

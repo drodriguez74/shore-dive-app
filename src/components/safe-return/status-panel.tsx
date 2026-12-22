@@ -33,9 +33,14 @@ const NOTIFICATION_LABEL: Record<AlertChannelStatus["notification"], string> = {
   unsupported: "notifications: not supported in this browser",
 };
 
+const NOTIFICATION_RESULT_LABEL: Record<NonNullable<AlertChannelStatus["notificationResult"]>, string> = {
+  shown: "notification: sent to this device",
+  failed: "notification: this device rejected it",
+};
+
 const AUDIO_LABEL: Record<AlertChannelStatus["audio"], string> = {
   unlocked: "alarm sound: ready",
-  locked: "alarm sound: not yet unlocked — starting the timer will try again",
+  locked: "alarm sound: off — tap anywhere on this screen to turn it on",
   unsupported: "alarm sound: not supported in this browser",
 };
 
@@ -45,7 +50,13 @@ const VIBRATION_LABEL: Record<AlertChannelStatus["vibration"], string> = {
 };
 
 function statusEqual(a: AlertChannelStatus, b: AlertChannelStatus): boolean {
-  return a.notification === b.notification && a.audio === b.audio && a.vibration === b.vibration;
+  return (
+    a.notification === b.notification &&
+    a.audio === b.audio &&
+    a.vibration === b.vibration &&
+    a.notificationResult === b.notificationResult &&
+    a.vibrationBlocked === b.vibrationBlocked
+  );
 }
 
 /**
@@ -87,9 +98,19 @@ export function StatusPanel({ alertChannel, className = "" }: StatusPanelProps) 
 
   return (
     <ul className={`space-y-1 text-xs text-zinc-600 dark:text-zinc-400 ${className}`}>
-      <li>{NOTIFICATION_LABEL[status.notification]}</li>
-      <li>{AUDIO_LABEL[status.audio]}</li>
-      <li>{VIBRATION_LABEL[status.vibration]}</li>
+      <li>
+        {status.notificationResult
+          ? NOTIFICATION_RESULT_LABEL[status.notificationResult]
+          : NOTIFICATION_LABEL[status.notification]}
+      </li>
+      <li className={status.audio === "locked" ? "font-semibold text-amber-700 dark:text-amber-300" : undefined}>
+        {AUDIO_LABEL[status.audio]}
+      </li>
+      <li>
+        {status.vibrationBlocked
+          ? "vibration: blocked — tap anywhere on this screen"
+          : VIBRATION_LABEL[status.vibration]}
+      </li>
     </ul>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect } from "react";
 import { LocalAlarmChannel } from "@/lib/safe-return/alert-channel";
 import { useSafeReturnTimer, type UseSafeReturnTimerResult } from "@/hooks/use-safe-return-timer";
 import { usePostDivePromptTrigger } from "@/hooks/use-post-dive-prompt-trigger";
@@ -15,16 +15,15 @@ declare global {
   }
 }
 
+// Shared across mounts: leaving the page mid-alarm and returning must not start
+// a second alarm that "Silence" can't reach, or drop the sound unlock.
+const alertChannel = new LocalAlarmChannel();
+
 /**
- * Top-level Safe-Return timer feature. Owns the one alert channel instance
- * for this session (`LocalAlarmChannel` — v1's only implementation, see
- * `src/lib/safe-return/alert-channel.ts`) and the timer hook, and switches
- * between the start/running/expired/checked-in views by status.
+ * Top-level Safe-Return timer feature: runs the timer hook against the shared
+ * alert channel and switches between the views by status.
  */
 export function SafeReturnTimer() {
-  // One LocalAlarmChannel per mount — it owns AudioContext/oscillator state
-  // that shouldn't be recreated on every render.
-  const alertChannel = useMemo(() => new LocalAlarmChannel(), []);
   const timer = useSafeReturnTimer({ alertChannel });
 
   // Wires the already-real `running -> checked-in` edge (→ TASKS.md T14,

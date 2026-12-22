@@ -511,3 +511,62 @@ describe("LocalAlarmChannel — stop is always safe", () => {
     }
   });
 });
+
+describe("LocalAlarmChannel — notifications through the service worker", () => {
+  function enableServiceWorker(showNotification: () => Promise<void>) {
+    const registration = { active: {}, showNotification: vi.fn(showNotification), getNotifications: vi.fn(async () => []) };
+    patchProperty(navigator, "serviceWorker", { getRegistration: async () => registration });
+    return registration;
+  }
+
+  it("uses the service worker, which Android requires, and reports it as shown", async () => {
+    enableNotifications("granted");
+    const registration = enableServiceWorker(async () => {});
+    const channel = new LocalAlarmChannel();
+    await channel.fire(fireContext());
+
+    expect(registration.showNotification).toHaveBeenCalledTimes(1);
+    expect(notificationInstances).toHaveLength(0);
+    expect(channel.getStatus().notificationResult).toBe("shown");
+    channel.stop();
+  });
+
+  it("says so when the device rejects the notification", async () => {
+    enableNotifications("granted");
+    enableServiceWorker(async () => {
+      throw new Error("rejected");
+    });
+    const channel = new LocalAlarmChannel();
+    await channel.fire(fireContext());
+
+    expect(channel.getStatus().notificationResult).toBe("failed");
+    channel.stop();
+  });
+});
+
+describe("LocalAlarmChannel — sound unlocked after the alarm has started", () => {
+  it("stays quiet while locked, then sounds once a tap unlocks it", async () => {
+    audioConfig.resumeSucceeds = false;
+    enableAudio();
+    const channel = new LocalAlarmChannel();
+    await channel.fire(fireContext());
+    vi.advanceTimersByTime(3_000);
+    expect(activeContext().oscillators).toHaveLength(0);
+
+    audioConfig.resumeSucceeds = true;
+    await channel.unlock();
+    const afterUnlock = activeContext().oscillators.length;
+    vi.advanceTimersByTime(3_000);
+    expect(activeContext().oscillators.length).toBeGreaterThan(afterUnlock);
+    channel.stop();
+  });
+
+  it("does not stack a second alarm when fire() is called again", async () => {
+    const vibrate = enableVibration();
+    const channel = new LocalAlarmChannel();
+    await channel.fire(fireContext());
+    await channel.fire(fireContext());
+    expect(vibrate).toHaveBeenCalledTimes(1);
+    channel.stop();
+  });
+});
