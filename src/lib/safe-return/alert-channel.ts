@@ -41,6 +41,10 @@ export interface AlertChannelStatus {
   notification: AlertPermissionState;
   audio: "unlocked" | "locked" | "unsupported";
   vibration: "supported" | "unsupported";
+  /** What happened to the notification on the latest alert; unset until one fires. */
+  notificationResult?: "shown" | "failed";
+  /** True when the browser refused the latest vibration request (e.g. no tap since reload). */
+  vibrationBlocked?: boolean;
 }
 
 export interface AlertFireContext {
@@ -61,6 +65,12 @@ export interface AlertChannel {
    * denied permission doesn't block starting the timer itself.
    */
   prime(): Promise<void>;
+
+  /**
+   * Unlock sound from a later user gesture, without prompting for anything —
+   * a reload loses the unlock `prime()` got. Must never throw.
+   */
+  unlock(): Promise<void>;
 
   /**
    * Fire the alert on timer expiry. Must be resilient: a failure in one
@@ -88,14 +98,19 @@ export class LocalAlarmChannel implements AlertChannel {
   readonly label = "This device (sound, vibration, notification)";
 
   private audioCtx: AudioContext | null = null;
-  private audioUnlocked = false;
-  private stopRequested = true;
+  private alerting = false;
+  private notificationResult: AlertChannelStatus["notificationResult"];
+  private vibrationBlocked = false;
   private loopTimeoutId: number | null = null;
   private activeOscillators: OscillatorNode[] = [];
 
   async prime(): Promise<void> {
     await this.primeAudio();
     await this.primeNotifications();
+  }
+
+  async unlock(): Promise<void> {
+    await this.primeAudio();
   }
 
   private async primeAudio(): Promise<void> {
@@ -115,9 +130,7 @@ export class LocalAlarmChannel implements AlertChannel {
       // require an actual sound to have played during the gesture, not just
       // resume() being called.
       this.beep(440, 0.01, 0.0001);
-      this.audioUnlocked = this.audioCtx.state === "running";
     } catch (err) {
-      this.audioUnlocked = false;
       logger.warn("safe-return.audio-prime-failed", { error: describeError(err) });
     }
   }
@@ -137,15 +150,20 @@ export class LocalAlarmChannel implements AlertChannel {
   }
 
   async fire(context: AlertFireContext): Promise<void> {
-    this.stopRequested = false;
+    // A screen that remounts while the alarm is sounding must not stack a second loop.
+    if (this.alerting) return;
+    this.alerting = true;
+    this.notificationResult = undefined;
+    this.vibrationBlocked = false;
 
     // Each mechanism is independently try/caught so one failing (e.g. denied
     // notification permission) never prevents the others from still alerting.
+    this.startAudio();
+    this.playAlarmPattern(true);
     await this.fireNotification(context);
-    this.fireVibration();
-    await this.fireAudioLoop();
   }
 
+  // Android Chrome rejects `new Notification()`, so prefer the service worker.
   private async fireNotification(context: AlertFireContext): Promise<void> {
     try {
       if (typeof Notification === "undefined") return;
@@ -153,33 +171,39 @@ export class LocalAlarmChannel implements AlertChannel {
         logger.warn("safe-return.notification-not-permitted", { permission: Notification.permission });
         return;
       }
-      // Fire-and-forget alert notification — we don't need a handle to it.
-      new Notification(context.title, {
+      const options: NotificationOptions = {
         body: context.body,
         requireInteraction: true,
         tag: ALARM_STORAGE_TAG,
-      });
+      };
+      const registration = await getServiceWorkerRegistration();
+      if (!this.alerting) return;
+      if (registration) {
+        await registration.showNotification(context.title, options);
+      } else {
+        new Notification(context.title, options);
+      }
+      this.notificationResult = "shown";
     } catch (err) {
+      this.notificationResult = "failed";
       logger.error("safe-return.notification-fire-failed", { error: describeError(err) });
     }
   }
 
-  private fireVibration(): void {
+  private fireVibration(logUnsupported: boolean): void {
     try {
       if (typeof navigator === "undefined" || typeof navigator.vibrate !== "function") {
-        logger.warn("safe-return.vibration-unsupported");
+        if (logUnsupported) logger.warn("safe-return.vibration-unsupported");
         return;
       }
-      // Repeating buzz-pause pattern; the browser stops it automatically once
-      // the tab is hidden long enough on most platforms, and it isn't
-      // available on iOS Safari at all — expected, not an error.
-      navigator.vibrate([500, 250, 500, 250, 500, 250, 500]);
+      this.vibrationBlocked = navigator.vibrate([400, 200, 400]) === false;
     } catch (err) {
+      this.vibrationBlocked = true;
       logger.warn("safe-return.vibration-failed", { error: describeError(err) });
     }
   }
 
-  private async fireAudioLoop(): Promise<void> {
+  private startAudio(): void {
     try {
       const AudioContextCtor = getAudioContextConstructor();
       if (!AudioContextCtor) {
@@ -190,28 +214,29 @@ export class LocalAlarmChannel implements AlertChannel {
         this.audioCtx = new AudioContextCtor();
       }
       if (this.audioCtx.state === "suspended") {
-        // `fire()` runs off a timer callback, not a user gesture, so this can
-        // legitimately fail to resume on browsers with a strict autoplay
-        // policy if `prime()` was never called (or its unlock didn't stick).
-        // getStatus().audio reflects that so the UI can disclose it.
-        await this.audioCtx.resume().catch(() => undefined);
+        // Not awaited: without a user gesture, Chrome leaves this promise
+        // pending, which would hold up the rest of the alert.
+        this.audioCtx.resume().catch(() => undefined);
       }
-      this.audioUnlocked = this.audioCtx.state === "running";
-      this.playAlarmPattern();
     } catch (err) {
       logger.error("safe-return.audio-fire-failed", { error: describeError(err) });
     }
   }
 
-  /** Two-tone siren pattern, looping until `stop()` is called. */
-  private playAlarmPattern(): void {
-    if (this.stopRequested || !this.audioCtx) return;
-    this.beep(880, 0.35, 0.35);
+  /** Siren and buzz, repeating until `stop()`, so a later unlock is heard. */
+  private playAlarmPattern(firstCycle = false): void {
+    if (!this.alerting) return;
+    this.fireVibration(firstCycle);
+    this.beepIfRunning(880);
     this.loopTimeoutId = window.setTimeout(() => {
-      if (this.stopRequested) return;
-      this.beep(660, 0.35, 0.35);
+      this.beepIfRunning(660);
       this.loopTimeoutId = window.setTimeout(() => this.playAlarmPattern(), 700);
     }, 500);
+  }
+
+  // Tones queued on a suspended context would all burst out when it resumes.
+  private beepIfRunning(frequencyHz: number): void {
+    if (this.audioCtx?.state === "running") this.beep(frequencyHz, 0.35, 0.35);
   }
 
   private beep(frequencyHz: number, durationSec: number, gainValue: number): void {
@@ -237,7 +262,8 @@ export class LocalAlarmChannel implements AlertChannel {
   }
 
   stop(): void {
-    this.stopRequested = true;
+    this.alerting = false;
+    void closeAlarmNotifications();
     if (this.loopTimeoutId !== null) {
       window.clearTimeout(this.loopTimeoutId);
       this.loopTimeoutId = null;
@@ -264,9 +290,11 @@ export class LocalAlarmChannel implements AlertChannel {
       channelId: this.id,
       label: this.label,
       notification: getNotificationPermission(),
-      audio: getAudioStatus(this.audioCtx, this.audioUnlocked),
+      audio: getAudioStatus(this.audioCtx),
       vibration:
         typeof navigator !== "undefined" && typeof navigator.vibrate === "function" ? "supported" : "unsupported",
+      notificationResult: this.notificationResult,
+      vibrationBlocked: this.vibrationBlocked || undefined,
     };
   }
 }
@@ -279,9 +307,30 @@ function getAudioContextConstructor(): typeof AudioContext | undefined {
   );
 }
 
-function getAudioStatus(ctx: AudioContext | null, unlocked: boolean): AlertChannelStatus["audio"] {
+async function getServiceWorkerRegistration(): Promise<ServiceWorkerRegistration | undefined> {
+  try {
+    // Not `.ready`, which never settles when no worker is registered.
+    const registration = await navigator.serviceWorker?.getRegistration();
+    return registration?.active ? registration : undefined;
+  } catch (err) {
+    logger.warn("safe-return.service-worker-lookup-failed", { error: describeError(err) });
+    return undefined;
+  }
+}
+
+async function closeAlarmNotifications(): Promise<void> {
+  try {
+    const registration = await getServiceWorkerRegistration();
+    const shown = await registration?.getNotifications({ tag: ALARM_STORAGE_TAG });
+    shown?.forEach((notification) => notification.close());
+  } catch (err) {
+    logger.warn("safe-return.notification-close-failed", { error: describeError(err) });
+  }
+}
+
+function getAudioStatus(ctx: AudioContext | null): AlertChannelStatus["audio"] {
   if (!getAudioContextConstructor()) return "unsupported";
-  if (ctx && unlocked && ctx.state === "running") return "unlocked";
+  if (ctx?.state === "running") return "unlocked";
   return "locked";
 }
 

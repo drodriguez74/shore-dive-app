@@ -72,6 +72,19 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(caches.delete("apis"));
 });
 
+// Tapping the Safe-Return alarm notification brings up the timer.
+self.addEventListener("notificationclick", (event) => {
+  if (event.notification.tag !== "shore-dive-safe-return") return;
+  event.notification.close();
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      const open = windows.find((client) => new URL(client.url).pathname === "/safe-return");
+      await (open ? open.focus() : self.clients.openWindow("/safe-return"));
+    })(),
+  );
+});
+
 const serwist = new Serwist({
   precacheEntries: self.__SW_MANIFEST,
   skipWaiting: true,

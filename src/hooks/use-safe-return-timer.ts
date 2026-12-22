@@ -289,15 +289,16 @@ export function useSafeReturnTimer({ alertChannel }: UseSafeReturnTimerOptions):
   // write + subscriber notify), so — unlike the old setSnapshot(...) call —
   // this doesn't trip react-hooks/set-state-in-effect either.
   useEffect(() => {
-    if (snapshot.status !== "running") {
+    if (snapshot.status !== "running" && snapshot.status !== "expired") {
       firedRef.current = false;
       return;
     }
-    if (remainingMs > 0) return;
+    if (snapshot.status === "running" && remainingMs > 0) return;
     if (firedRef.current) return;
     firedRef.current = true;
 
-    commit({ ...snapshot, status: "expired" });
+    // Already "expired" means the app reloaded without a check-in: alert again.
+    if (snapshot.status === "running") commit({ ...snapshot, status: "expired" });
 
     alertChannel
       .fire({
@@ -311,6 +312,21 @@ export function useSafeReturnTimer({ alertChannel }: UseSafeReturnTimerOptions):
         logger.error("safe-return.alert-fire-failed", { error: String(err) });
       });
   }, [snapshot, remainingMs, alertChannel]);
+
+  // A reload loses the sound unlock from the Start tap; any later tap restores
+  // it. `pointerup` because a touch `pointerdown` doesn't count as a gesture.
+  useEffect(() => {
+    if (snapshot.status !== "running" && snapshot.status !== "expired") return;
+    const unlock = () => {
+      void alertChannel.unlock();
+    };
+    window.addEventListener("pointerup", unlock);
+    window.addEventListener("keydown", unlock);
+    return () => {
+      window.removeEventListener("pointerup", unlock);
+      window.removeEventListener("keydown", unlock);
+    };
+  }, [snapshot.status, alertChannel]);
 
   const start = useCallback(
     (durationMs: number, label = "") => {
