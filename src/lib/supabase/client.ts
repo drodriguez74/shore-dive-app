@@ -3,13 +3,9 @@ import { createBrowserClient } from "@supabase/ssr";
 /**
  * Browser-side Supabase client for Client Components.
  *
- * Deliberately NOT instantiated at module scope: no real Supabase project
- * exists yet (P0-A.1, a pending founder action — `.env.local` has no real
- * values). If this threw at import time, any page that imports something in
- * this module's tree — even one that never calls `createClient()` — would
- * crash `npm run build` during static generation. Instead we throw only when
- * a caller actually invokes this function without the env vars configured,
- * which is the correct failure point.
+ * Deliberately NOT instantiated at module scope: throwing at import time would
+ * crash `npm run build` wherever env vars are absent (CI builds without them),
+ * so it throws only when this function is actually called.
  */
 export function createClient() {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;

@@ -56,7 +56,7 @@ export default async function CameraSourcesModerationPage() {
             <code className="rounded bg-zinc-100 px-1 dark:bg-zinc-800">SUPABASE_SERVICE_ROLE_KEY</code> set in{" "}
             <code className="rounded bg-zinc-100 px-1 dark:bg-zinc-800">.env.local</code> — copy{" "}
             <code className="rounded bg-zinc-100 px-1 dark:bg-zinc-800">.env.local.example</code> and fill in a real
-            Supabase project&apos;s values. No real project exists yet as of T19.2/T19.3.
+            Supabase project&apos;s values.
           </p>
         </NoticeCard>
       </PageShell>

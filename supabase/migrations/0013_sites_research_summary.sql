@@ -89,7 +89,7 @@ comment on column sites.research_summary is
 -- enforces they're both-null-or-both-set (this table has no trigger
 -- infrastructure for cross-column invariants, and adding one for a single
 -- write path used by one internal script would be speculative), but every
--- writer in `scripts/` must set both or neither.
+-- writer must set both or neither.
 alter table sites add column research_sources jsonb;
 
 comment on column sites.research_sources is
@@ -140,7 +140,7 @@ comment on column sites.research_summary_updated_at is
 -- worse than that existing gap, but worth naming here too: no UI may treat
 -- a non-null `research_summary` as proof a real research pass produced it.
 -- The one write path this migration is actually written for is the
--- service-role script described in TASKS.md T22 (`scripts/` — dry-run then
+-- service-role script described in TASKS.md T22 (dry-run then
 -- write, same discipline every other live-data change this session used),
 -- which bypasses RLS entirely, same as every other derived-data writer in
 -- this schema.

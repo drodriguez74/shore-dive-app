@@ -71,8 +71,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       return NextResponse.json({ error: "Only moderators can run webcam candidate discovery." }, { status: 403 });
     }
   } catch (error) {
-    // Includes Supabase not being configured yet (no real project exists
-    // -- src/lib/supabase/server.ts throws on missing env vars). Fail
+    // Includes Supabase not being configured (
+    // src/lib/supabase/server.ts throws on missing env vars). Fail
     // closed with a clear message rather than crashing the request.
     logger.error("route.auth_check_failed", { error: errorMessage(error) });
     return NextResponse.json(

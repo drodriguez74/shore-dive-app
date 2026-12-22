@@ -7,8 +7,7 @@ import { cookies } from "next/headers";
  * sync between the browser and the server.
  *
  * Deliberately NOT instantiated at module scope, same reasoning as
- * `src/lib/supabase/client.ts`: no real Supabase project exists yet
- * (P0-A.1), and this module (or the App Router tree that imports it) must
+ * `src/lib/supabase/client.ts`: this module (or the App Router tree that imports it) must
  * not throw just from being imported during static generation. The env-var
  * check only fires when a caller actually invokes `createClient()`.
  *

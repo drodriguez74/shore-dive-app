@@ -172,8 +172,8 @@ export function findEmbedAllowlistDrift(
  * anyway; using the admin client just avoids needing a cookie-bound
  * session for what is effectively a cron/CLI-shaped caller).
  *
- * Throws on a Supabase query failure (including "not configured yet" —
- * no real Supabase project exists as of this writing) rather than
+ * Throws on a Supabase query failure (including "not configured")
+ * rather than
  * returning a false "no drift found" — a failed check must never be
  * silently read as "everything's fine," matching this file's
  * fail-toward-a-human-flag philosophy.

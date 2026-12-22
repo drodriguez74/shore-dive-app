@@ -11,35 +11,14 @@ import { logger } from "./logger";
  * ready-for-offline-use. This module is what a client calls to decide that,
  * before `src/lib/db.ts` ever gets a `cachedAt` write.
  *
- * Honest split between what's real today and what's still blocked on T12.1
- * (no live Supabase Storage bucket yet) — read this before wiring in a real
- * bundle fetch:
+ * Two checks, both required:
  *
- * 1. **Checksum verification (`verifyFileChecksums`) is real, working logic
- *    today.** It hashes each downloaded file with the Web Crypto API
- *    (`crypto.subtle.digest`, browser-native, no secret needed) and compares
- *    against the manifest's per-file SHA-256. This proves the bytes that
- *    landed on the device match what the manifest claims — it does NOT
- *    prove the manifest itself is authentic (a MITM could swap both the
- *    manifest and the files together, matching hashes, unless the manifest
- *    is separately signed — see #2).
- *
- * 2. **Signature verification cannot run client-side, by design.** The
- *    manifest is HMAC-signed server-side with `BUNDLE_SIGNING_SECRET`
- *    (`bundle-signing.ts`), and that secret must never reach the browser —
- *    shipping it client-side would let anyone forge a valid signature,
- *    defeating the entire point. So proving the manifest itself is genuine
- *    requires a server round-trip: the client sends `(manifest, signature)`
- *    to a verification endpoint, the server re-derives the HMAC with its
- *    secret and answers yes/no. That endpoint (`/api/verify-bundle`) does
- *    not exist yet — it's meaningless to build without a live bundle
- *    pipeline behind it (T12.1). `verifyBundleIntegrity` below is written
- *    against a clean, injectable interface (`SignatureVerifier`) so the real
- *    endpoint can be dropped in later without touching call sites; the
- *    default implementation calls the not-yet-existing route and — this is
- *    the important part — resolves to `false` when that 404s or the request
- *    otherwise fails, which means the fail-closed behavior is already
- *    correct today, not a stand-in that needs fixing later.
+ * 1. **Checksums** (`verifyFileChecksums`) hash each downloaded file in the
+ *    browser and compare it to the manifest. On their own they don't prove the
+ *    manifest is authentic.
+ * 2. **Signature.** The manifest is HMAC-signed with `BUNDLE_SIGNING_SECRET`,
+ *    which must never reach the browser, so the client asks
+ *    `/api/verify-bundle`. Any failure to get a yes reads as unverified.
  */
 
 export interface FileToVerify {
@@ -105,16 +84,9 @@ export async function verifyFileChecksums(
 export type SignatureVerifier = (manifest: BundleManifest, signature: string) => Promise<boolean>;
 
 /**
- * Default `SignatureVerifier` — calls a verification endpoint that does not
- * exist yet (blocked on T12.1: there's no live bundle pipeline for it to
- * check against). Left wired up rather than omitted so the *shape* of "ask
- * the server, trust nothing client-side" is visible and correct.
- *
- * Do not "fix" a non-2xx/network-error response to return `true` — a
- * missing or unreachable verification endpoint must read as "unverified,"
- * never as "verified." That is what makes this safe to leave in place
- * before the endpoint exists, rather than something that needs a guard
- * added later.
+ * Default `SignatureVerifier`: asks `/api/verify-bundle`. Do not "fix" a
+ * non-2xx or network error to return `true` — an unreachable endpoint must
+ * read as unverified.
  */
 async function fetchSignatureVerifier(manifest: BundleManifest, signature: string): Promise<boolean> {
   try {

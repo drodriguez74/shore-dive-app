@@ -11,32 +11,13 @@ import { logger } from "@/lib/camera-sources/logger";
  * declining it from) the webcam allowlist described in `plan.md`'s Phase 3
  * sourcing model and enforced by `supabase/migrations/0003_camera_sources.sql`.
  *
- * ## Honest security gap — read before trusting this route
+ * ## Access control
  *
- * `0003_camera_sources.sql` deliberately ships with NO RLS UPDATE policy for
- * authenticated users: flipping `status` + stamping `reviewed_at`/
- * `reviewed_by` requires the Supabase **service-role key**, because **no
- * moderator/admin role exists anywhere in this schema yet** (same documented
- * gap `0002_rls.sql` flags for promoting `sites`/`hazard_reports`/`lds_status`
- * from `COMMUNITY` to `VERIFIED` — see `supabase/README.md` items 6 and the
- * "self-service writes are capped at COMMUNITY" section).
- *
- * This route uses `src/lib/supabase/admin.ts` (the service-role client) to
- * perform that update, and gates access on the caller having a **valid
- * authenticated Supabase session** — i.e. anyone who is signed in with
- * Google, not specifically a moderator. That is the ONLY check this route
- * can honestly perform right now, because there is no role/permission
- * column anywhere (`profiles` has no `role` field, no `moderators` table
- * exists) to check against. **This is not "secured to moderators only" —
- * it's "secured to signed-in users only."** Any authenticated user who
- * discovers this endpoint can approve or reject a camera source today.
- *
- * Do not treat this as fixed. The real fix (flagged in `supabase/README.md`
- * item 6 and `TASKS.md`'s T19.2 note) is to add a moderator role once one is
- * modeled, and check it here — that's out of scope for T19.2/T19.3 per the
- * task brief, which explicitly says not to invent a fake role system. This
- * comment exists so nobody mistakes "requires sign-in" for "requires
- * moderator privilege" later.
+ * `0003_camera_sources.sql` ships no RLS UPDATE policy for authenticated
+ * users, so the update runs with the service-role client. That makes this
+ * route's own check the only gate: the caller must be signed in **and** on the
+ * server-only `MODERATOR_EMAILS` allowlist (`isModerator()`), which fails
+ * closed when unset.
  */
 
 interface ReviewRequestBody {
@@ -155,7 +136,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     return NextResponse.json({ cameraSource: data }, { status: 200 });
   } catch (error) {
     // Covers createAdminClient() throwing (service-role key/env vars not
-    // configured — no real Supabase project exists yet) as well as any
+    // configured) as well as any
     // unexpected network failure talking to Supabase. Every I/O boundary
     // must fail explicitly per CLAUDE.md, never throw uncaught out of a
     // route handler.
