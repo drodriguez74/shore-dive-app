@@ -12,7 +12,6 @@ import { logger } from "@/lib/supabase/logger";
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = request.nextUrl;
   const code = searchParams.get("code");
-  const next = searchParams.get("next") ?? "/";
 
   if (!code) {
     return NextResponse.redirect(
@@ -31,9 +30,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Best-effort: populate the profiles row on first sign-in (P0-A.6).
-    // The `profiles` table doesn't exist in any live database yet (schema
-    // migration is in progress in parallel) — a failure here must never
-    // block the user from completing sign-in, so we swallow it after
+    // A failure here must never block sign-in, so it is swallowed after
     // logging. See src/lib/supabase/profile.ts for details.
     if (data.user) {
       try {
@@ -46,7 +43,7 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    return NextResponse.redirect(`${origin}${next}`);
+    return NextResponse.redirect(`${origin}/`);
   } catch (err) {
     logger.error("callback.session_exchange_failed", { error: errorMessage(err) });
     return NextResponse.redirect(
