@@ -94,19 +94,36 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  // Reserve the log row before any metered call: the per-user rate-limit trigger
+  // fires on this insert, and an unlogged call would never count toward the cap.
+  let logId: string;
+  try {
+    const { data, error: insertError } = await supabase
+      .from("area_research_log")
+      .insert({ requested_by: user.id, latitude, longitude, candidate_count: 0 })
+      .select("id")
+      .single<{ id: string }>();
+    if (insertError) throw new Error(insertError.message);
+    logId = data.id;
+  } catch (reserveError) {
+    const message = errorMessage(reserveError);
+    logger.warn("research_area.reservation_failed", { userId: user.id, message });
+    return /rate limit exceeded/i.test(message)
+      ? NextResponse.json({ error: "You've searched several times recently — try again in a few minutes." }, { status: 429 })
+      : NextResponse.json({ error: "Web search is unavailable right now — try again." }, { status: 503 });
+  }
+
   const { candidates, error } = await researchDiveSitesNear({ latitude, longitude });
 
   try {
-    await supabase.from("area_research_log").insert({
-      requested_by: user.id,
-      latitude,
-      longitude,
-      candidate_count: candidates.length,
-    });
-  } catch (logError) {
-    // Accounting failure shouldn't fail a request that otherwise
-    // succeeded — logged for visibility, never surfaced to the diver.
-    logger.warn("research_area.log_insert_failed", { message: errorMessage(logError) });
+    // Service role: the table has no update policy for users. Informational only.
+    const { error: updateError } = await createAdminClient()
+      .from("area_research_log")
+      .update({ candidate_count: candidates.length })
+      .eq("id", logId);
+    if (updateError) throw new Error(updateError.message);
+  } catch (updateError) {
+    logger.warn("research_area.log_update_failed", { message: errorMessage(updateError) });
   }
 
   logger.info("research_area.complete", { userId: user.id, latitude, longitude, candidates: candidates.length, error });
