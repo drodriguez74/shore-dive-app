@@ -3,12 +3,18 @@ import type { NextConfig } from "next";
 import withSerwistInit from "@serwist/next";
 import { EMBED_DOMAIN_ALLOWLIST } from "./src/components/media-embed/allowlist";
 
+const buildRevision = randomUUID();
+
 const withSerwist = withSerwistInit({
   swSrc: "src/app/sw.ts",
   swDest: "public/sw.js",
-  // The offline fallback page isn't a static asset, so it's precached
-  // explicitly; a per-build revision makes each deploy re-fetch it.
-  additionalPrecacheEntries: [{ url: "/offline", revision: randomUUID() }],
+  // Pages that must open with no signal aren't static assets, so they're listed
+  // here; a per-build revision makes each deploy re-fetch them. Each must stay
+  // prerendered (no cookies or server data).
+  additionalPrecacheEntries: ["/offline", "/safe-return", "/post-dive"].map((url) => ({
+    url,
+    revision: buildRevision,
+  })),
 });
 
 // A deliberately partial CSP: it locks down framing, plugins, base/form

@@ -38,16 +38,6 @@ export const viewport: Viewport = {
   themeColor: "#0b1220",
 };
 
-// SiteHeader checks the real session on every render (via cookies()), so
-// every route under this layout needs a live request anyway — force
-// dynamic rendering here rather than letting Next.js attempt static
-// generation per-route and bail out. Without this, the attempted-then-
-// bailed static generation throws Next's internal "Dynamic server usage"
-// signal from inside SiteHeader's auth check on every build, which its
-// catch block can't distinguish from a real Supabase failure and logs as
-// a false-positive warning — see the build output before this was added.
-export const dynamic = "force-dynamic";
-
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
