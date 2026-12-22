@@ -23,6 +23,8 @@ import type { AlertChannel, AlertChannelStatus } from "@/lib/safe-return/alert-c
 
 interface StatusPanelProps {
   alertChannel: AlertChannel;
+  /** True before a timer exists, when a locked alarm is normal and tapping does nothing. */
+  beforeStart?: boolean;
   className?: string;
 }
 
@@ -93,8 +95,9 @@ function useAlertChannelStatus(alertChannel: AlertChannel): AlertChannelStatus {
   return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }
 
-export function StatusPanel({ alertChannel, className = "" }: StatusPanelProps) {
+export function StatusPanel({ alertChannel, beforeStart = false, className = "" }: StatusPanelProps) {
   const status = useAlertChannelStatus(alertChannel);
+  const locked = status.audio === "locked" && !beforeStart;
 
   return (
     <ul className={`space-y-1 text-xs text-zinc-600 dark:text-zinc-400 ${className}`}>
@@ -103,8 +106,8 @@ export function StatusPanel({ alertChannel, className = "" }: StatusPanelProps) 
           ? NOTIFICATION_RESULT_LABEL[status.notificationResult]
           : NOTIFICATION_LABEL[status.notification]}
       </li>
-      <li className={status.audio === "locked" ? "font-semibold text-amber-700 dark:text-amber-300" : undefined}>
-        {AUDIO_LABEL[status.audio]}
+      <li className={locked ? "font-semibold text-amber-700 dark:text-amber-300" : undefined}>
+        {status.audio === "locked" && beforeStart ? "alarm sound: turns on when you tap Start" : AUDIO_LABEL[status.audio]}
       </li>
       <li>
         {status.vibrationBlocked

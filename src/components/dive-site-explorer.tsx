@@ -111,11 +111,19 @@ export function DiveSiteExplorer({
   const filteredInRadius = inRadius.filter((entry) => matchesSiteFilters(entry.site, filters));
   const filteredSites = sites.filter((site) => matchesSiteFilters(site, filters));
 
+  // A name search looks through the whole catalogue: a diver asking for a site
+  // by name shouldn't have it hidden by the radius or the chips.
+  const [query, setQuery] = useState("");
+  const needle = query.trim().toLowerCase();
+  const matchesName = (site: SiteMarker) => site.name.toLowerCase().includes(needle);
+  const listSites = needle ? sites.filter(matchesName) : filteredSites;
+  const listInRadius = needle ? (sitesWithDistance ?? []).filter((entry) => matchesName(entry.site)) : filteredInRadius;
+
   // The map shows exactly what the list shows.
   const mapSiteMarkers =
-    effectiveCoords && Number.isFinite(radiusMiles) ? filteredInRadius.map((entry) => entry.site) : filteredSites;
+    effectiveCoords && (needle || Number.isFinite(radiusMiles)) ? listInRadius.map((entry) => entry.site) : listSites;
 
-  const mapEmptyStateMessage = computeMapEmptyStateMessage({
+  const mapEmptyStateMessage = needle ? null : computeMapEmptyStateMessage({
     resultCount: mapSiteMarkers.length,
     hasCoords: effectiveCoords !== null,
     radiusMiles,
@@ -134,7 +142,15 @@ export function DiveSiteExplorer({
 
   return (
     <>
-      <div className="flex-1">
+      <input
+        type="search"
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+        placeholder="Search dive sites by name"
+        aria-label="Search dive sites by name"
+        className="min-h-12 w-full rounded-xl border border-zinc-300 bg-white px-4 text-base text-black dark:border-depth-border dark:bg-depth-1 dark:text-zinc-100"
+      />
+      <div>
         {manualCenter && (
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500 dark:text-zinc-400">
             <span>Showing sites near a location you picked on the map.</span>
@@ -147,6 +163,7 @@ export function DiveSiteExplorer({
             </button>
           </div>
         )}
+        <div className="h-[55dvh] min-h-[320px]">
         <SiteMap
           ldsMarkers={currentLdsMarkers}
           siteMarkers={mapSiteMarkers}
@@ -157,6 +174,7 @@ export function DiveSiteExplorer({
           isSignedIn={isSignedIn}
           onLdsSubmitted={(marker) => setLdsSubmitted((prev) => [...prev, marker])}
         />
+        </div>
         {resultsTruncated && (
           <p className="mt-2 text-xs text-amber-700 dark:text-amber-400">
             Showing the closest sites — more exist in this area than fit one search. Narrow the radius for the full
@@ -221,14 +239,15 @@ export function DiveSiteExplorer({
       )}
 
       <NearbyDiveSitesList
-        sites={filteredSites}
+        sites={listSites}
         status={status}
         coords={effectiveCoords}
         radiusMiles={radiusMiles}
         onRadiusChange={setRadiusMiles}
         radiusOptions={RADIUS_OPTIONS_MILES}
         isSearching={isSearching}
-        inRadius={filteredInRadius}
+        inRadius={listInRadius}
+        query={needle}
         searchedExternally={searchedExternally}
         truncated={resultsTruncated}
         siteTypeFilter={siteTypeFilter}

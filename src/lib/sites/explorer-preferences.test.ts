@@ -53,7 +53,7 @@ describe("useExplorerPreferences", () => {
     expect(result.current.radiusMiles).toBe(DEFAULT_EXPLORER_PREFERENCES.radiusMiles);
     expect(result.current.siteTypeFilter).toBe("all");
     expect(result.current.difficultyFilter).toBe("all");
-    expect(result.current.shoreAccessFilter).toBe("all");
+    expect(result.current.shoreAccessFilter).toBe("accessible");
   });
 
   it("round-trips a viewport, so returning to the map restores where the diver left it", () => {
@@ -91,14 +91,14 @@ describe("useExplorerPreferences", () => {
   it("round-trips the shore-access filter", () => {
     const { result } = renderHook(() => useExplorerPreferences());
     act(() => {
-      result.current.setShoreAccessFilter("accessible");
+      result.current.setShoreAccessFilter("boat");
     });
-    expect(result.current.shoreAccessFilter).toBe("accessible");
-    expect(readStorage().shoreAccessFilter).toBe("accessible");
+    expect(result.current.shoreAccessFilter).toBe("boat");
+    expect(readStorage().accessFilter).toBe("boat");
 
     seedStorage(window.localStorage.getItem(STORAGE_KEY));
     const { result: reloaded } = renderHook(() => useExplorerPreferences());
-    expect(reloaded.current.shoreAccessFilter).toBe("accessible");
+    expect(reloaded.current.shoreAccessFilter).toBe("boat");
   });
 
   it("round-trips the unbounded 'All' radius, which JSON.stringify turns into null", () => {
@@ -163,7 +163,7 @@ describe("useExplorerPreferences", () => {
       JSON.stringify({ viewport: null, radiusMiles: 25, siteTypeFilter: "all", shoreAccessFilter: "likely" }),
     );
     const { result } = renderHook(() => useExplorerPreferences());
-    expect(result.current.shoreAccessFilter).toBe("all");
+    expect(result.current.shoreAccessFilter).toBe("accessible");
   });
 
   it("keeps valid fields when only one field is corrupt", () => {
@@ -196,7 +196,8 @@ describe("useExplorerPreferences", () => {
       shoreAccessFilter: "boat",
       manualCenter: null,
     };
-    seedStorage(JSON.stringify(next));
+    // Stored under a different name from the field.
+    seedStorage(JSON.stringify({ ...next, accessFilter: next.shoreAccessFilter }));
 
     expect(result.current.radiusMiles).toBe(250);
     expect(result.current.siteTypeFilter).toBe("spring");

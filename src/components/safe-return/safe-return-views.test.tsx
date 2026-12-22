@@ -101,7 +101,7 @@ describe("StartScreen", () => {
     );
 
     expect(screen.getByText(/notifications: blocked/)).toBeTruthy();
-    expect(screen.getByText(/alarm sound: off/)).toBeTruthy();
+    expect(screen.getByText(/alarm sound: turns on when you tap Start/)).toBeTruthy();
     expect(screen.getByText(/vibration: not available \(expected on iPhone\)/)).toBeTruthy();
   });
 });

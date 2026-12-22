@@ -29,10 +29,10 @@ import type { SiteMarker, SiteType } from "@/lib/sites/types";
 
 const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
 
-// La Jolla Cove, San Diego — a real shore dive site, used as the FALLBACK
+// South Florida, where most catalogued sites are: the FALLBACK
 // center only (no geolocation permission yet / denied / unsupported). The
 // primary behavior, below, centers on the diver's own location.
-const DEFAULT_VIEW = { longitude: -117.2713, latitude: 32.8328, zoom: 10 };
+const DEFAULT_VIEW = { longitude: -80.15, latitude: 26.1, zoom: 8 };
 
 // Fill-station status pin color (T16.1) — a quick visual read, but never the
 // *only* signal: every marker's popup always also shows ProvenanceBadge +
@@ -390,7 +390,7 @@ export function SiteMap({
 
   if (!MAPBOX_TOKEN) {
     return (
-      <div className="flex h-full min-h-[400px] w-full items-center justify-center rounded-lg border border-dashed border-neutral-700 bg-neutral-900/40 p-8 text-center text-sm text-neutral-400">
+      <div className="flex h-full min-h-[320px] w-full items-center justify-center rounded-lg border border-dashed border-neutral-700 bg-neutral-900/40 p-8 text-center text-sm text-neutral-400">
         Set NEXT_PUBLIC_MAPBOX_TOKEN in .env.local to render the map.
       </div>
     );
@@ -405,7 +405,7 @@ export function SiteMap({
   if (!isHydrated) {
     return (
       <div
-        className="h-full min-h-[400px] w-full animate-pulse rounded-xl bg-zinc-200/60 dark:bg-depth-2"
+        className="h-full min-h-[320px] w-full animate-pulse rounded-xl bg-zinc-200/60 dark:bg-depth-2"
         aria-hidden="true"
       />
     );
@@ -445,7 +445,7 @@ export function SiteMap({
         // the true first-run fallback now. Safe to read directly here because
         // the `isHydrated` gate above guarantees localStorage has been read.
         initialViewState={savedViewport ?? DEFAULT_VIEW}
-        style={{ width: "100%", height: "100%", minHeight: 400, borderRadius: 12 }}
+        style={{ width: "100%", height: "100%", minHeight: 320, borderRadius: 12 }}
         mapStyle="mapbox://styles/mapbox/outdoors-v12"
       >
         {iconsReady && (

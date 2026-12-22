@@ -15,16 +15,31 @@ interface RunningTimerViewProps {
 }
 
 export function RunningTimerView({ timer, alertChannel }: RunningTimerViewProps) {
+  const dueAt = timer.startedAt === null ? null : timer.startedAt + timer.durationMs;
+  const percentLeft = timer.durationMs > 0 ? Math.min(100, (timer.remainingMs / timer.durationMs) * 100) : 0;
+
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col items-center gap-2 rounded-2xl border border-zinc-200 bg-white py-10 dark:border-depth-border dark:bg-depth-1">
-        <p className="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
-          {timer.label ? timer.label : "Safe-Return timer running"}
-        </p>
-        <p className="font-display text-6xl font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">
+      {/* Laid out like a dive computer's face: one large reading, the rest around it. */}
+      <div className="rounded-3xl border-4 border-depth-3 bg-black px-5 py-6 text-white">
+        <div className="flex items-baseline justify-between gap-3 text-sm text-zinc-400">
+          <span className="truncate">{timer.label ? timer.label : "Safe-Return timer running"}</span>
+          <span className="shrink-0">time remaining</span>
+        </div>
+        <p className="font-display py-3 text-center text-7xl font-semibold tabular-nums text-sky-300">
           {formatDuration(timer.remainingMs)}
         </p>
-        <p className="text-xs text-zinc-500 dark:text-zinc-400">time remaining</p>
+        <div aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-depth-2">
+          <div className="bg-gradient-dive h-full" style={{ width: `${percentLeft}%` }} />
+        </div>
+        {dueAt !== null && (
+          <p className="mt-3 flex justify-between text-sm text-zinc-400">
+            <span>Check in by</span>
+            <span className="font-display text-xl font-semibold tabular-nums text-white">
+              {new Date(dueAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
+            </span>
+          </p>
+        )}
       </div>
 
       <DisclaimerNotice variant="compact" />

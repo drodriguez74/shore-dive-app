@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { hasSupabaseSessionCookie } from "@/lib/supabase/session-cookie";
 import { DiveSiteExplorer } from "@/components/dive-site-explorer";
 import { WelcomeGate } from "@/components/onboarding/welcome-gate";
-import { SafeReturnHomeCard } from "@/components/safe-return-home-card";
+import { PwaInstallNudge } from "@/components/pwa-install-nudge";
 import { createClient as createServerClient } from "@/lib/supabase/server";
 import { errorMessage } from "@/lib/error-message";
 import { listSitesWithHazardFlag, listLdsStatusMarkers } from "@/lib/sites/queries";
@@ -54,39 +54,23 @@ export default async function Home() {
           welcome-gate.tsx's own header for the full hydration-safety
           reasoning. */}
       <WelcomeGate isSignedIn={signedIn} />
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-6 py-10">
-        <div>
-          <h1 className="font-display text-2xl font-semibold tracking-tight text-black dark:text-zinc-50">
-            Shore Dive
-          </h1>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-            Real shore-accessible dive sites, plus nearby air-fill shops — tap any pin for who verified it and
-            when.
-          </p>
-          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-            <Link href="/fill-stations" className="font-medium text-sky-700 hover:underline dark:text-sky-400">
-              Fill stations &amp; gear →
-            </Link>
-            {signedIn && (
-              <Link href="/dive-plans" className="font-medium text-sky-700 hover:underline dark:text-sky-400">
-                My dive plans →
-              </Link>
-            )}
-            <Link href="/offline" className="font-medium text-sky-700 hover:underline dark:text-sky-400">
-              Saved for offline →
-            </Link>
-          </div>
-        </div>
-        {/* TASKS.md T26 (2026-08-13 UX audit): previously a single
-            unexplained text link ("Safe-Return timer →") — the single most
-            safety-relevant feature in the app deserved more than that. See
-            safe-return-home-card.tsx's own header for the full reasoning. */}
-        <SafeReturnHomeCard />
-        {/* The catalogue read is the slow part of this page, so it streams in
-            behind the header, links and Safe-Return card instead of blocking them. */}
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 px-4 py-4">
+        <h1 className="sr-only">Shore Dive: dive sites</h1>
+        {/* The catalogue read is the slow part of this page, so it streams in. */}
         <Suspense fallback={<ExplorerSkeleton />}>
           <ExplorerSection signedIn={signedIn} />
         </Suspense>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3 text-sm">
+          <Link href="/fill-stations" className="font-medium text-sky-700 hover:underline dark:text-sky-400">
+            Fill stations &amp; gear
+          </Link>
+          {signedIn && (
+            <Link href="/dive-plans" className="font-medium text-sky-700 hover:underline dark:text-sky-400">
+              My dive plans
+            </Link>
+          )}
+          <PwaInstallNudge />
+        </div>
       </main>
     </div>
   );
@@ -131,7 +115,7 @@ async function ExplorerSection({ signedIn }: { signedIn: boolean }) {
 function ExplorerSkeleton() {
   return (
     <div role="status" aria-live="polite" className="flex flex-col gap-3">
-      <div className="h-[420px] w-full animate-pulse rounded-2xl bg-zinc-200 dark:bg-depth-2" />
+      <div className="h-[55dvh] w-full animate-pulse rounded-2xl bg-zinc-200 dark:bg-depth-2" />
       <p className="text-xs text-zinc-500 dark:text-zinc-400">Loading dive sites…</p>
     </div>
   );
