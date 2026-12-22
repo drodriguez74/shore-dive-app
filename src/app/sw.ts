@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
 import { defaultCache } from "@serwist/next/worker";
 import type { PrecacheEntry, RuntimeCaching, SerwistGlobalConfig } from "serwist";
-import { CacheableResponsePlugin, ExpirationPlugin, Serwist, StaleWhileRevalidate } from "serwist";
+import { CacheableResponsePlugin, ExpirationPlugin, NetworkOnly, Serwist, StaleWhileRevalidate } from "serwist";
 
 declare global {
   interface WorkerGlobalScope extends SerwistGlobalConfig {
@@ -60,12 +60,24 @@ const siteAssetCaching: RuntimeCaching[] = [
   },
 ];
 
+// API answers are never served from cache: `defaultCache` would replay them for
+// 24h, and an old offline bundle could then be saved as if it were fresh.
+const apiNetworkOnly: RuntimeCaching = {
+  matcher: ({ sameOrigin, url }) => sameOrigin && url.pathname.startsWith("/api/"),
+  handler: new NetworkOnly(),
+};
+
+// Drops responses that earlier service-worker versions cached from `/api/`.
+self.addEventListener("activate", (event) => {
+  event.waitUntil(caches.delete("apis"));
+});
+
 const serwist = new Serwist({
   precacheEntries: self.__SW_MANIFEST,
   skipWaiting: true,
   clientsClaim: true,
   navigationPreload: true,
-  runtimeCaching: [...siteAssetCaching, ...defaultCache],
+  runtimeCaching: [apiNetworkOnly, ...siteAssetCaching, ...defaultCache],
   // With no network, any page navigation falls back to the precached
   // saved-sites view, which renders from IndexedDB (Task 12/13).
   fallbacks: {

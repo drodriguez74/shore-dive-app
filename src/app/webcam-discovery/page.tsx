@@ -55,7 +55,7 @@ export default async function WebcamDiscoveryPage() {
             and <code className="rounded bg-zinc-100 px-1 dark:bg-zinc-800">NEXT_PUBLIC_SUPABASE_ANON_KEY</code> set
             in <code className="rounded bg-zinc-100 px-1 dark:bg-zinc-800">.env.local</code> -- copy{" "}
             <code className="rounded bg-zinc-100 px-1 dark:bg-zinc-800">.env.local.example</code> and fill in a real
-            Supabase project&apos;s values. No real project exists yet as of T19.1.
+            Supabase project&apos;s values.
           </p>
         </NoticeCard>
       </PageShell>

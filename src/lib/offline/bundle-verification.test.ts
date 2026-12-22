@@ -122,7 +122,7 @@ describe("verifyBundleIntegrity", () => {
     expect(result).toEqual({ ok: false, reason: "signature-invalid" });
   });
 
-  describe("default signature verifier (no verification endpoint exists yet)", () => {
+  describe("default signature verifier (endpoint failures)", () => {
     const originalFetch = globalThis.fetch;
 
     afterEach(() => {

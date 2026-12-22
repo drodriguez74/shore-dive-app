@@ -545,8 +545,8 @@ export async function upsertSitesFromOsm(
     logger.info("osm_import.upsert_complete", { attempted: importableSites.length, inserted, skipped });
     return { inserted, skipped, error: null };
   } catch (error) {
-    // Covers createAdminClient() throwing (no live Supabase project/service-
-    // role key configured yet) as well as any unexpected Supabase error.
+    // Covers createAdminClient() throwing (Supabase URL or
+    // service-role key not configured) as well as any unexpected Supabase error.
     const message = errorMessage(error);
     logger.error("osm_import.upsert_failed", { error: message, attempted: importableSites.length });
     return { inserted: 0, skipped, error: message };

@@ -61,8 +61,8 @@ async function handle(request: NextRequest): Promise<NextResponse> {
     const drift = await checkApprovedCameraSourcesEmbedAllowlist();
     return NextResponse.json({ ok: true, consistent: drift.length === 0, drift });
   } catch (error) {
-    // Covers createAdminClient() throwing (no real Supabase project
-    // configured yet) as well as any unexpected Supabase query failure.
+    // Covers createAdminClient() throwing (Supabase not
+    // configured) as well as any unexpected Supabase query failure.
     // Every I/O boundary must fail explicitly per CLAUDE.md's Engineering
     // standards, never throw uncaught out of a route handler.
     logger.error("embed-allowlist-consistency.run_threw", {

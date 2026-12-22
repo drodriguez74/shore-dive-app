@@ -19,8 +19,7 @@ import { hasSupabaseSessionCookie } from "@/lib/supabase/session-cookie";
  * Components render, so it's the one place that reliably sees (and can
  * rewrite) an about-to-expire session cookie.
  *
- * Deliberately does NOT throw when Supabase env vars are missing — no real
- * project exists yet (P0-A.1), and this file runs on every matched request,
+ * Deliberately does NOT throw when Supabase env vars are missing: this file runs on every matched request,
  * including in local/dev/build contexts without `.env.local` configured. It
  * just no-ops and passes the request through.
  */
