@@ -45,6 +45,8 @@ These map directly to Tailwind hues already used throughout `src/components/`. *
 | Model-inferred | `zinc`, dashed border | `ProvenanceBadge` `MODEL_INFERRED` — deliberately muted, never confused with a real reading |
 | Neutral / text / chrome | `zinc` | Everywhere |
 
+`sky` is retuned to the logo's blue in `src/app/globals.css` (`@theme inline`), so these read as brand blue.
+
 ### 2.3 The Dive Gradient — brand accent, used sparingly
 
 ```css

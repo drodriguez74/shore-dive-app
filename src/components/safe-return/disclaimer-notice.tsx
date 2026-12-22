@@ -59,7 +59,7 @@ export function DisclaimerNotice({ variant = "full", className = "" }: Disclaime
     <div
       role="note"
       aria-label="Safe-Return timer disclaimer"
-      className={`rounded-2xl border border-amber-500/40 border-l-4 border-l-amber-500 bg-amber-500/10 p-4 text-amber-900 dark:border-amber-400/40 dark:border-l-amber-400 dark:bg-amber-400/10 dark:text-amber-200 ${className}`}
+      className={`rounded-2xl border border-amber-500/40 border-l-4 border-l-amber-500 bg-amber-500/10 px-4 pt-3 pb-1 text-amber-900 dark:border-amber-400/40 dark:border-l-amber-400 dark:bg-amber-400/10 dark:text-amber-200 ${className}`}
     >
       <p className="text-sm font-semibold">Before you start this timer</p>
       <p className="mt-2 text-sm leading-relaxed">
@@ -68,7 +68,11 @@ export function DisclaimerNotice({ variant = "full", className = "" }: Disclaime
         your phone — especially on iPhone. Tell a real person your dive plan before
         you go.
       </p>
-      <ul className="mt-3 space-y-1 text-xs leading-relaxed text-amber-800/90 dark:text-amber-300/90">
+      <details>
+        <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold">
+          More limits, and emergency numbers
+        </summary>
+      <ul className="space-y-1 text-xs leading-relaxed text-amber-800/90 dark:text-amber-300/90">
         <li>
           This timer tracks one diver on one device. Checking in confirms that
           <em> you</em> surfaced — it does not confirm your buddy did, and there is no
@@ -86,6 +90,7 @@ export function DisclaimerNotice({ variant = "full", className = "" }: Disclaime
       </ul>
 
       <DanEmergencyReference className="mt-3 border-t border-amber-500/30 pt-3 text-amber-800/90 dark:border-amber-400/25 dark:text-amber-300/90" />
+      </details>
     </div>
   );
 }

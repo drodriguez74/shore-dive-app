@@ -40,13 +40,7 @@ import { describeSpeechRecognitionSupport } from "@/lib/voice-logging/stt-suppor
 const SECTION_LABEL = "text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500";
 const CARD = "rounded-2xl border border-zinc-200 bg-white p-4 dark:border-depth-border dark:bg-depth-1";
 
-export interface VoiceLoggingSettingsPanelProps {
-  /** Opens the manual-entry form. Always available, regardless of the auto-prompt toggle. */
-  onLogDiveNow: () => void;
-  className?: string;
-}
-
-export function VoiceLoggingSettingsPanel({ onLogDiveNow, className = "" }: VoiceLoggingSettingsPanelProps) {
+export function VoiceLoggingSettingsPanel({ className = "" }: { className?: string }) {
   const support = useSpeechRecognitionSupport();
 
   const statusTone =
@@ -65,7 +59,7 @@ export function VoiceLoggingSettingsPanel({ onLogDiveNow, className = "" }: Voic
           <path d="M20 6 9 17l-5-5" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
         <p className="text-[11px] leading-relaxed text-zinc-500 dark:text-zinc-400">
-          Turning this off only disables the automatic prompt — you can still log a dive manually anytime below. It
+          Turning this off only disables the automatic prompt — you can still log a dive manually anytime above. It
           also never appears while a Safe-Return alarm may be sounding.
         </p>
       </div>
@@ -95,23 +89,6 @@ export function VoiceLoggingSettingsPanel({ onLogDiveNow, className = "" }: Voic
           (notably iPhone Safari); when it&apos;s not available, &ldquo;Record voice log&rdquo; is replaced with manual
           entry automatically.
         </p>
-      </div>
-
-      <p className={`${SECTION_LABEL} mt-2`}>Manual entry</p>
-      <div className={`${CARD} flex flex-col items-start gap-2.5`}>
-        <p className="text-sm font-semibold text-black dark:text-zinc-50">Log a dive now</p>
-        <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
-          Open the same structured logbook entry — depth, runtime, marine life, conditions — without waiting for a
-          prompt.
-        </p>
-        <button
-          type="button"
-          onClick={onLogDiveNow}
-          className="min-h-12 w-full rounded-xl bg-sky-600 px-3 text-sm font-semibold text-white hover:bg-sky-500 dark:bg-sky-500 dark:hover:bg-sky-400"
-        >
-          Log a dive now
-        </button>
-        <p className="text-[11px] text-zinc-400 dark:text-zinc-500">Always available, even with auto-prompt off.</p>
       </div>
     </div>
   );

@@ -74,8 +74,6 @@ export function StartScreen({ timer, alertChannel }: StartScreenProps) {
         <RecoveryNotice onDismiss={timer.dismissRecoveryNotice} />
       )}
 
-      <DisclaimerNotice />
-
       <div className="flex flex-col gap-3">
         <p className="text-sm font-medium text-zinc-800 dark:text-zinc-200">Timer length</p>
         <div className="grid grid-cols-3 gap-2">
@@ -167,6 +165,8 @@ export function StartScreen({ timer, alertChannel }: StartScreenProps) {
         </label>
       </div>
 
+      <DisclaimerNotice />
+
       <label className="flex items-start gap-2 text-sm text-zinc-800 dark:text-zinc-200">
         <input
           type="checkbox"
@@ -202,7 +202,7 @@ export function StartScreen({ timer, alertChannel }: StartScreenProps) {
         <p className="mb-1 text-xs font-medium text-zinc-500 dark:text-zinc-400">
           What&apos;s actually available right now:
         </p>
-        <StatusPanel alertChannel={alertChannel} />
+        <StatusPanel alertChannel={alertChannel} beforeStart />
       </div>
     </div>
   );

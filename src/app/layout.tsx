@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Space_Grotesk } from "next/font/google";
 import { OfflineAutoRefresh } from "@/components/offline/offline-auto-refresh";
+import { BottomNav } from "@/components/site-header/bottom-nav";
 import { SiteHeader } from "@/components/site-header/site-header";
 import "./globals.css";
 
@@ -36,6 +37,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: "#0b1220",
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -44,10 +46,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} ${spaceGrotesk.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">
+      <body className="min-h-full flex flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] sm:pb-0">
         <SiteHeader />
         <OfflineAutoRefresh />
         {children}
+        <BottomNav />
       </body>
     </html>
   );

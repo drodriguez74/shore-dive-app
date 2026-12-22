@@ -105,7 +105,7 @@ export const DEFAULT_EXPLORER_PREFERENCES: ExplorerPreferences = {
   radiusMiles: 25,
   siteTypeFilter: "all",
   difficultyFilter: "all",
-  shoreAccessFilter: "all",
+  shoreAccessFilter: "accessible",
   manualCenter: null,
 };
 
@@ -211,7 +211,7 @@ function readPersisted(): ExplorerPreferences {
       radiusMiles: parseRadius(parsed.radiusMiles),
       siteTypeFilter: parseSiteTypeFilter(parsed.siteTypeFilter),
       difficultyFilter: parseDifficultyFilter(parsed.difficultyFilter),
-      shoreAccessFilter: parseShoreAccessFilter(parsed.shoreAccessFilter),
+      shoreAccessFilter: parseShoreAccessFilter(parsed.accessFilter),
       manualCenter: parseMapCenter(parsed.manualCenter),
     };
   } catch {
@@ -250,7 +250,7 @@ function commit(next: ExplorerPreferences): void {
           radiusMiles: serializeRadius(next.radiusMiles),
           siteTypeFilter: next.siteTypeFilter,
           difficultyFilter: next.difficultyFilter,
-          shoreAccessFilter: next.shoreAccessFilter,
+          accessFilter: next.shoreAccessFilter,
           manualCenter: next.manualCenter,
         }),
       );

@@ -40,7 +40,7 @@ export function SiteHeader() {
         <nav className="flex items-center gap-4">
           <Link
             href="/safe-return"
-            className="text-sm font-medium text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+            className="hidden text-sm font-medium text-zinc-600 hover:text-zinc-900 sm:inline dark:text-zinc-400 dark:hover:text-zinc-100"
           >
             Safe-Return
           </Link>
@@ -53,7 +53,7 @@ export function SiteHeader() {
           ) : userEmail === null ? (
             <Link
               href="/login"
-              className="min-h-[36px] rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-sky-500 dark:bg-sky-500 dark:hover:bg-sky-400"
+              className="inline-flex min-h-[36px] items-center rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-sky-500 dark:bg-sky-500 dark:hover:bg-sky-400"
             >
               Sign in
             </Link>

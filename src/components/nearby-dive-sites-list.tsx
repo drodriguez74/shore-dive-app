@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { ProvenanceBadge } from "@/components/provenance-badge";
 import { LegalAccessBadge } from "@/components/legal-access-badge";
 import type { GeolocationCoords, GeolocationStatus } from "@/hooks/use-geolocation";
@@ -65,7 +66,12 @@ export interface NearbyDiveSitesListProps {
   /** Resolved server-side and threaded down from `DiveSiteExplorer`. Only
    * affects the zero-result empty state — see `SignInToSearchHint` below. */
   isSignedIn?: boolean;
+  /** Active name search; the results then ignore radius and filters. */
+  query?: string;
 }
+
+/** Rows rendered per step: the catalogue runs to hundreds of sites. */
+const PAGE_SIZE = 20;
 
 /**
  * Homepage "Dive sites" panel (follow-up to `T11.5`, requested 2026-08-08).
@@ -114,10 +120,11 @@ export function NearbyDiveSitesList({
   shoreAccessFilter,
   onShoreAccessFilterChange,
   isSignedIn = false,
+  query = "",
 }: NearbyDiveSitesListProps) {
   const noFilterActive =
     siteTypeFilter === "all" && difficultyFilter === "all" && shoreAccessFilter === "all";
-  if (sites.length === 0 && noFilterActive) return null;
+  if (sites.length === 0 && noFilterActive && !query) return null;
 
   const maxRadius = radiusOptions[radiusOptions.length - 1];
   const hasCoords = coords !== null;
@@ -152,12 +159,12 @@ export function NearbyDiveSitesList({
   // the whole subtree, so the filter controls — and whatever DOM node last
   // had focus — stay mounted and responsive throughout.
   return (
-    <div className="flex flex-col gap-2 rounded-xl border border-zinc-200 bg-white p-4 dark:border-depth-border dark:bg-depth-1">
+    <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-semibold text-black dark:text-zinc-50">
-          {hasCoords ? "Dive sites near you" : "Dive sites"}
+          {query ? "Search results" : hasCoords ? "Dive sites near you" : "Dive sites"}
         </h2>
-        {hasCoords && (
+        {hasCoords && !query && (
           <label className="flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400">
             Within
             <select
@@ -188,9 +195,23 @@ export function NearbyDiveSitesList({
         </p>
       )}
 
-      <SiteTypeFilterRow value={siteTypeFilter} onChange={onSiteTypeFilterChange} />
-      <DifficultyFilterRow value={difficultyFilter} onChange={onDifficultyFilterChange} />
-      <ShoreAccessFilterRow value={shoreAccessFilter} onChange={onShoreAccessFilterChange} />
+      {query ? (
+        <p className="text-xs text-zinc-500 dark:text-zinc-400">Searching all sites, whatever the filters say.</p>
+      ) : (
+        <>
+          <ShoreAccessFilterRow value={shoreAccessFilter} onChange={onShoreAccessFilterChange} />
+          <details>
+            <summary className="flex min-h-11 cursor-pointer items-center text-xs font-medium text-sky-700 dark:text-sky-400">
+              Type and difficulty
+              {(siteTypeFilter !== "all" || difficultyFilter !== "all") && " (filtered)"}
+            </summary>
+            <div className="flex flex-col gap-2">
+              <SiteTypeFilterRow value={siteTypeFilter} onChange={onSiteTypeFilterChange} />
+              <DifficultyFilterRow value={difficultyFilter} onChange={onDifficultyFilterChange} />
+            </div>
+          </details>
+        </>
+      )}
 
       {hasCoords && isSearching && (
         <p className="text-xs text-zinc-500 dark:text-zinc-400">Looking for dive sites near you…</p>
@@ -199,7 +220,9 @@ export function NearbyDiveSitesList({
       {isEmpty ? (
         <>
           <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            {hasCoords ? (
+            {query ? (
+              <>No site names match &ldquo;{query}&rdquo;.</>
+            ) : hasCoords ? (
               <>
                 {!noFilterActive
                   ? `No ${describeActiveFilters(siteTypeFilter, difficultyFilter, shoreAccessFilter)}sites within ${radiusLabel(radiusMiles)} of your location yet.`
@@ -216,10 +239,11 @@ export function NearbyDiveSitesList({
               <>No {describeActiveFilters(siteTypeFilter, difficultyFilter, shoreAccessFilter)}sites on file yet.</>
             )}
           </p>
-          {hasCoords && !isSignedIn && noFilterActive && !searchedExternally && <SignInToSearchHint />}
+          {!query && hasCoords && !isSignedIn && noFilterActive && !searchedExternally && <SignInToSearchHint />}
         </>
       ) : (
         <SiteRows
+          key={query}
           sites={visibleSites}
           distances={hasCoords ? new Map(inRadius.map((entry) => [entry.site.id, entry.miles])) : null}
         />
@@ -472,9 +496,12 @@ function ShoreAccessBadge({ site }: { site: SiteMarker }) {
 }
 
 function SiteRows({ sites, distances }: { sites: SiteMarker[]; distances: Map<string, number> | null }) {
+  const [limit, setLimit] = useState(PAGE_SIZE);
+
   return (
+    <>
     <ul className="mt-1 flex flex-col gap-2">
-      {sites.map((site) => (
+      {sites.slice(0, limit).map((site) => (
         <li key={site.id}>
           <Link
             href={`/sites/${site.id}`}
@@ -498,5 +525,15 @@ function SiteRows({ sites, distances }: { sites: SiteMarker[]; distances: Map<st
         </li>
       ))}
     </ul>
+    {sites.length > limit && (
+      <button
+        type="button"
+        onClick={() => setLimit((shown) => shown + PAGE_SIZE)}
+        className="min-h-11 rounded-lg border border-zinc-300 text-sm font-medium text-zinc-700 dark:border-depth-border dark:text-zinc-200"
+      >
+        Show more ({sites.length - limit} left)
+      </button>
+    )}
+    </>
   );
 }
